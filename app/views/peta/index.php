@@ -153,231 +153,116 @@ include __DIR__ . '/../layouts/header.php';
 $pageScript = '
 <script>
     document.addEventListener("DOMContentLoaded", function() {
-        // Koordinat pusat Cibaduyut
-        const centerCoords = [-6.9347, 107.5998];
+        // 1. Inisialisasi Peta
+        // Koordinat tengah digeser sedikit agar mencakup area yang lebih luas
+        const mapCenter = [-6.9450, 107.6000]; 
+        const map = L.map("map-full-container").setView(mapCenter, 14);
         
-        // Inisialisasi peta
-        const map = L.map("map-container", {
-            zoomControl: false,
-            attributionControl: false
-        }).setView(centerCoords, 14);
-        
-        // Tambahkan kontrol zoom kustom
-        L.control.zoom({
-            position: "topright"
+        // Tile Layer (Rupa Bumi OpenStreetMap)
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "© OpenStreetMap contributors",
+            maxZoom: 19
         }).addTo(map);
+
+        // ---------------------------------------------------------
+        // DEFINISI IKON KUSTOM (L.divIcon dengan Font Awesome)
+        // ---------------------------------------------------------
         
-        // Tambahkan kontrol skala
-        L.control.scale({
-            imperial: false,
-            position: "bottomleft"
-        }).addTo(map);
-        
-        // Tambahkan tile layer
-        const osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            attribution: "© OpenStreetMap contributors"
-        }).addTo(map);
-        
-        const satelliteLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-            attribution: "© Esri"
+        // Gaya CSS agar ikon terlihat jelas di atas peta
+        const iconStyle = "text-shadow: 2px 2px 4px rgba(0,0,0,0.4); filter: drop-shadow(0px 0px 2px rgba(255,255,255,0.8));";
+
+        // A. IKON WORKSHOP (Biru - fa-industry)
+        const workshopIcon = L.divIcon({
+            className: "custom-marker-ws", // Class kosong agar tidak ada kotak default Leaflet
+            html: `<i class="fas fa-industry fa-3x text-primary" style="${iconStyle}"></i>`,
+            iconSize: [40, 40],    // Ukuran area ikon
+            iconAnchor: [20, 35],  // Titik tumpu ikon (agar ujung bawah pas di koordinat)
+            popupAnchor: [0, -35]  // Posisi popup relatif terhadap ikon
         });
+
+        // B. IKON SUPPLIER (Hijau - fa-truck-loading)
+        const supplierIcon = L.divIcon({
+            className: "custom-marker-sup", 
+            html: `<i class="fas fa-truck-loading fa-2x text-success" style="${iconStyle}"></i>`,
+            iconSize: [40, 40],
+            iconAnchor: [20, 30],
+            popupAnchor: [0, -30]
+        });
+
+
+        // ---------------------------------------------------------
+        // LOGIKA VISUALISASI DATA
+        // ---------------------------------------------------------
         
-        // Tambahkan marker workshop
-        const workshopLayer = L.layerGroup().addTo(map);
-        const workshopData = ' . json_encode($workshops) . ';
-        
-        workshopData.forEach(workshop => {
-            const marker = L.marker([parseFloat(workshop.latitude), parseFloat(workshop.longitude)], {
-                icon: L.divIcon({
-                    className: "custom-marker workshop-marker",
-                    html: `<div style="background-color: #dc3545; width: 24px; height: 24px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
-                    iconSize: [24, 24],
-                    iconAnchor: [12, 12]
-                })
-            }).addTo(workshopLayer);
+        // Ambil data JSON dari Controller
+        const relations = ' . (isset($map_relations) ? json_encode($map_relations) : '[]') . ';
+        console.log("Memuat " + relations.length + " data untuk peta full...");
+
+        if(relations.length > 0) {
+            // Grup untuk menampung semua layer agar peta bisa auto-zoom ke semua titik
+            const markersGroup = L.featureGroup();
+
+            relations.forEach(function(item) {
+                // Cek validasi koordinat
+                if(item.workshop_lat && item.supplier_lat) {
+
+                    // 1. MARKER WORKSHOP (Gunakan workshopIcon)
+                    const wsMarker = L.marker([item.workshop_lat, item.workshop_lng], {icon: workshopIcon}) // <-- PERHATIKAN BAGIAN INI
+                        .bindPopup(`
+                            <div class="text-center">
+                                <i class="fas fa-industry text-primary fs-4 mb-2"></i><br>
+                                <h6 class="fw-bold mb-1">${item.workshop_nama}</h6>
+                                <span class="badge bg-primary mb-2">Workshop</span><br>
+                                <small class="text-muted"><i class="fas fa-map-marker-alt me-1"></i>${item.workshop_alamat}</small>
+                            </div>
+                        `);
+                    markersGroup.addLayer(wsMarker); // Tambah ke grup
+
+                    // 2. MARKER SUPPLIER (Gunakan supplierIcon)
+                    const supMarker = L.marker([item.supplier_lat, item.supplier_lng], {icon: supplierIcon}) // <-- PERHATIKAN BAGIAN INI
+                        .bindPopup(`
+                            <div class="text-center">
+                                <i class="fas fa-truck-loading text-success fs-4 mb-2"></i><br>
+                                <h6 class="fw-bold mb-1">${item.supplier_nama}</h6>
+                                <span class="badge bg-success mb-2">Supplier</span><br>
+                                <small class="text-muted">Bahan: ${item.supplier_jenis_bahan}</small>
+                            </div>
+                        `);
+                    markersGroup.addLayer(supMarker); // Tambah ke grup
+
+                    // 3. GARIS HUBUNG (Polyline)
+                    const line = L.polyline([
+                        [item.supplier_lat, item.supplier_lng], // Dari Supplier
+                        [item.workshop_lat, item.workshop_lng]  // Ke Workshop
+                    ], {
+                        color: "#0d6efd", // Biru Bootstrap
+                        weight: 3,
+                        opacity: 0.6,
+                        dashArray: "10, 10" // Garis putus-putus
+                    }).bindPopup(`
+                        <b>Detail Distribusi</b><br>
+                        Dari: ${item.supplier_nama}<br>
+                        Ke: ${item.workshop_nama}<br>
+                        Volume Rata-rata: <b>${item.volume_rata_rata} unit</b>
+                    `);
+                    markersGroup.addLayer(line); // Tambah ke grup
+                }
+            });
+
+            // Tambahkan semua marker & garis ke peta
+            markersGroup.addTo(map);
             
-            marker.bindPopup(`
-                <div class="popup-content">
-                    <h5 class="text-danger"><i class="fas fa-industry me-2"></i>${workshop.nama}</h5>
-                    <p class="mb-1"><i class="fas fa-map-marker-alt me-2"></i>${workshop.alamat}</p>
-                    <p class="mb-1"><i class="fas fa-phone me-2"></i>${workshop.telepon}</p>
-                    <p class="mb-1"><i class="fas fa-users me-2"></i>${workshop.jumlah_karyawan} karyawan</p>
-                    <p class="mb-1"><i class="fas fa-cogs me-2"></i>Kapasitas: ${workshop.produksi_harian} pasang/hari</p>
-                    <div class="mt-3 text-end">
-                        <button class="btn btn-sm btn-outline-primary btn-popup-detail" data-id="${workshop.id}">
-                            <i class="fas fa-eye me-1"></i>Detail
-                        </button>
-                    </div>
-                </div>
-            `);
-        });
-        
-        // Tambahkan marker supplier
-        const supplierLayer = L.layerGroup().addTo(map);
-        const supplierData = ' . json_encode($suppliers) . ';
-        
-        supplierData.forEach(supplier => {
-            const marker = L.marker([parseFloat(supplier.latitude), parseFloat(supplier.longitude)], {
-                icon: L.divIcon({
-                    className: "custom-marker supplier-marker",
-                    html: `<div style="background-color: #28a745; width: 24px; height: 24px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
-                    iconSize: [24, 24],
-                    iconAnchor: [12, 12]
-                })
-            }).addTo(supplierLayer);
-            
-            marker.bindPopup(`
-                <div class="popup-content">
-                    <h5 class="text-success"><i class="fas fa-truck-loading me-2"></i>${supplier.nama}</h5>
-                    <p class="mb-1"><i class="fas fa-map-marker-alt me-2"></i>${supplier.alamat}</p>
-                    <p class="mb-1"><i class="fas fa-box me-2"></i>Jenis Bahan: ${supplier.jenis_bahan}</p>
-                    <p class="mb-1"><i class="fas fa-tag me-2"></i>Harga: Rp ${parseInt(supplier.harga_per_unit).toLocaleString()}</p>
-                    <p class="mb-1"><i class="fas fa-truck me-2"></i>Minimal Order: ${supplier.minimal_order} unit</p>
-                    <div class="mt-3 text-end">
-                        <button class="btn btn-sm btn-outline-success btn-popup-detail" data-id="${supplier.id}">
-                            <i class="fas fa-eye me-1"></i>Detail
-                        </button>
-                    </div>
-                </div>
-            `);
-        });
-        
-        // Tambahkan garis hubungan
-        const relationLayer = L.layerGroup().addTo(map);
-        const relationData = ' . json_encode($relations) . ';
-        
-        relationData.forEach(relation => {
-            const line = L.polyline([
-                [parseFloat(relation.workshop_lat), parseFloat(relation.workshop_lng)],
-                [parseFloat(relation.supplier_lat), parseFloat(relation.supplier_lng)]
-            ], {
-                color: "#007bff",
-                weight: 3,
-                opacity: 0.7,
-                dashArray: "5, 5"
-            }).addTo(relationLayer);
-            
-            // Hitung jarak
-            const distance = map.distance(
-                [parseFloat(relation.workshop_lat), parseFloat(relation.workshop_lng)],
-                [parseFloat(relation.supplier_lat), parseFloat(relation.supplier_lng)]
-            ) / 1000; // Konversi ke km
-            
-            line.bindPopup(`
-                <div class="popup-relation">
-                    <h5><i class="fas fa-project-diagram me-2"></i>Hubungan Spasial</h5>
-                    <p class="mb-1"><strong>Workshop:</strong> ${relation.workshop_nama}</p>
-                    <p class="mb-1"><strong>Supplier:</strong> ${relation.supplier_nama}</p>
-                    <p class="mb-1"><strong>Jarak:</strong> ${distance.toFixed(1)} km</p>
-                    <p class="mb-1"><strong>Waktu Tempuh:</strong> ${Math.round(distance * 2.5)} menit</p>
-                    <div class="progress mt-3" style="height: 6px;">
-                        <div class="progress-bar ${distance > 5 ? "bg-danger" : "bg-success"}" role="progressbar" style="width: ${Math.min(distance * 10, 100)}%">
-                        </div>
-                    </div>
-                </div>
-            `);
-        });
-        
-        // Tambahkan heat map untuk kepadatan
-        const heatData = workshopData.map(w => [parseFloat(w.latitude), parseFloat(w.longitude), 0.8])
-            .concat(supplierData.map(s => [parseFloat(s.latitude), parseFloat(s.longitude), 0.5]));
-        
-        const heatLayer = L.heatLayer(heatData, {
-            radius: 25,
-            blur: 15,
-            maxZoom: 1
-        });
-        
-        // Kontrol layer
-        const baseMaps = {
-            "OpenStreetMap": osmLayer,
-            "Satellite": satelliteLayer
-        };
-        
-        const overlayMaps = {
-            "<i class=\'fas fa-industry\'></i> Workshop (<?= count($workshops) ?>)": workshopLayer,
-            "<i class=\'fas fa-truck-loading\'></i> Supplier (<?= count($suppliers) ?>)": supplierLayer,
-            "<i class=\'fas fa-route\'></i> Hubungan Spasial (<?= count($relations) ?>)": relationLayer,
-            "<i class=\'fas fa-fire\'></i> Peta Kepadatan": heatLayer
-        };
-        
-        // Tambahkan kontrol layer
-        L.control.layers(baseMaps, overlayMaps, {
-            collapsed: false,
-            position: "topright"
-        }).addTo(map);
-        
-        // Event listener untuk fit bounds
-        document.getElementById("btnFitBounds").addEventListener("click", function() {
-            const bounds = L.latLngBounds([]);
-            workshopData.forEach(w => bounds.extend([parseFloat(w.latitude), parseFloat(w.longitude)]));
-            supplierData.forEach(s => bounds.extend([parseFloat(s.latitude), parseFloat(s.longitude)]));
-            map.fitBounds(bounds.pad(0.1));
-        });
-        
-        // Event listener untuk filter jarak
-        document.getElementById("distanceFilter").addEventListener("input", function() {
-            document.getElementById("distanceValue").textContent = this.value + " km";
-        });
-        
-        // Event listener untuk apply filter
-        document.getElementById("applyFilter").addEventListener("click", function() {
-            const workshopFilter = document.getElementById("workshopFilter").value;
-            const supplierFilter = document.getElementById("supplierFilter").value;
-            const distanceFilter = parseFloat(document.getElementById("distanceFilter").value);
-            const showDensity = document.getElementById("showDensity").checked;
-            
-            // Implementasi filter akan ditambahkan di sini
-            alert("Filter diterapkan:\nWorkshop: " + (workshopFilter || "Semua") + 
-                  "\nSupplier: " + (supplierFilter || "Semua") + 
-                  "\nJarak Max: " + distanceFilter + " km" +
-                  "\nTampilkan Kepadatan: " + (showDensity ? "Ya" : "Tidak"));
-            
-            // Tutup modal
-            const modal = bootstrap.Modal.getInstance(document.getElementById("filterModal"));
-            modal.hide();
-        });
-        
-        // Atur tampilan awal
-        map.fitBounds(L.latLngBounds(workshopData.map(w => [parseFloat(w.latitude), parseFloat(w.longitude)]))
-            .extend(supplierData.map(s => [parseFloat(s.latitude), parseFloat(s.longitude)]))
-            .pad(0.1));
+            // Fitur Tambahan: Auto-zoom agar semua titik terlihat
+            if(markersGroup.getLayers().length > 0) {
+               map.fitBounds(markersGroup.getBounds(), {padding: [50, 50]});
+            }
+
+        } else {
+            console.log("Data peta kosong.");
+        }
     });
-</script>
-<style>
-    .custom-marker {
-        cursor: pointer;
-        transition: transform 0.2s;
-    }
-    
-    .custom-marker:hover {
-        transform: scale(1.2);
-    }
-    
-    .popup-content {
-        min-width: 250px;
-        max-width: 300px;
-    }
-    
-    .popup-content h5 {
-        margin-bottom: 0.5rem;
-        font-size: 1.1rem;
-    }
-    
-    .popup-relation {
-        min-width: 250px;
-    }
-    
-    .leaflet-popup-content {
-        margin: 0;
-        padding: 0;
-    }
-    
-    .leaflet-popup-content-wrapper {
-        border-radius: 8px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.15);
-    }
-</style>
-';
+</script>';
+
+// Include Footer
 include __DIR__ . '/../layouts/footer.php';
 ?>

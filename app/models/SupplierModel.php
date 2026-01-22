@@ -1,27 +1,116 @@
 <?php
+
 class SupplierModel
 {
-  public function countAll()
+  private $table = 'supplier';
+  private $db;
+
+  public function __construct()
   {
-    // Placeholder - akan diisi dengan query database sebenarnya
-    return 8; // Contoh data dummy
+    $this->db = new Database();
+  }
+
+  // --- METODE DASAR (READ) ---
+
+  public function getAll()
+  {
+    $this->db->query('SELECT * FROM ' . $this->table);
+    return $this->db->resultSet();
+  }
+
+  // PENTING: Untuk Edit dan Detail
+  public function getById($id)
+  {
+    $this->db->query('SELECT * FROM ' . $this->table . ' WHERE id = :id');
+    $this->db->bind(':id', $id);
+    return $this->db->single();
   }
 
   public function getLatest($limit = 5)
   {
-    // Data dummy untuk testing
-    return [
-      ['id' => 1, 'nama' => 'Toko Kulit Maju Jaya', 'jenis_bahan' => 'Kulit sapi, sol', 'created_at' => '2025-01-16'],
-      ['id' => 2, 'nama' => 'Supplier Bahan Sepatu ABC', 'jenis_bahan' => 'Kulit sintetis, lem', 'created_at' => '2025-01-15'],
-      ['id' => 3, 'nama' => 'CV. Material Sepatu Unggul', 'jenis_bahan' => 'Sol karet, tali sepatu', 'created_at' => '2025-01-13'],
-      ['id' => 4, 'nama' => 'Toko Bahan Sepatu Murah', 'jenis_bahan' => 'Kulit domba, busa', 'created_at' => '2025-01-11'],
-      ['id' => 5, 'nama' => 'Distributor Bahan Sepatu Nasional', 'jenis_bahan' => 'Aksesoris, paku sepatu', 'created_at' => '2025-01-09']
-    ];
+    $this->db->query('SELECT * FROM ' . $this->table . ' ORDER BY created_at DESC LIMIT :limit');
+    $this->db->bind(':limit', $limit);
+    return $this->db->resultSet();
   }
 
-  public function getAll()
+  public function countAll()
   {
-    // Mengembalikan semua data supplier
-    return $this->getLatest(15); // Menggunakan data dummy yang sama
+    $this->db->query('SELECT COUNT(*) as total FROM ' . $this->table);
+    $result = $this->db->single();
+    return $result['total'];
+  }
+
+  // --- METODE CRUD (CREATE, UPDATE, DELETE) ---
+
+  public function create($data)
+  {
+    $query = "INSERT INTO " . $this->table . " 
+                    (nama, alamat, latitude, longitude, telepon, email, jenis_bahan, kapasitas_supply, status_usaha)
+                  VALUES
+                    (:nama, :alamat, :latitude, :longitude, :telepon, :email, :jenis_bahan, :kapasitas_supply, :status_usaha)";
+
+    $this->db->query($query);
+
+    $this->db->bind(':nama', $data['nama']);
+    $this->db->bind(':alamat', $data['alamat']);
+    $this->db->bind(':latitude', $data['latitude']);
+    $this->db->bind(':longitude', $data['longitude']);
+    $this->db->bind(':telepon', $data['telepon']);
+    $this->db->bind(':email', $data['email']);
+    $this->db->bind(':jenis_bahan', $data['jenis_bahan']);
+    $this->db->bind(':kapasitas_supply', $data['kapasitas_supply']);
+    $this->db->bind(':status_usaha', $data['status_usaha']);
+
+    if ($this->db->execute()) {
+      return true;
+    } else {
+      return false;
+    }
+  }
+
+  public function update($id, $data)
+  {
+    $query = "UPDATE " . $this->table . " SET
+                    nama = :nama,
+                    alamat = :alamat,
+                    latitude = :latitude,
+                    longitude = :longitude,
+                    telepon = :telepon,
+                    email = :email,
+                    jenis_bahan = :jenis_bahan,
+                    kapasitas_supply = :kapasitas_supply,
+                    status_usaha = :status_usaha
+                  WHERE id = :id";
+
+    $this->db->query($query);
+
+    $this->db->bind(':id', $id);
+    $this->db->bind(':nama', $data['nama']);
+    $this->db->bind(':alamat', $data['alamat']);
+    $this->db->bind(':latitude', $data['latitude']);
+    $this->db->bind(':longitude', $data['longitude']);
+    $this->db->bind(':telepon', $data['telepon']);
+    $this->db->bind(':email', $data['email']);
+    $this->db->bind(':jenis_bahan', $data['jenis_bahan']);
+    $this->db->bind(':kapasitas_supply', $data['kapasitas_supply']);
+    $this->db->bind(':status_usaha', $data['status_usaha']);
+
+    if ($this->db->execute()) {
+      return true;
+    } else {
+      return false;
+    }
+  }
+
+  public function delete($id)
+  {
+    $this->db->query('DELETE FROM ' . $this->table . ' WHERE id = :id');
+    $this->db->bind(':id', $id);
+
+    if ($this->db->execute()) {
+      return true;
+    } else {
+      return false;
+    }
   }
 }

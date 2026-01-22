@@ -1,4 +1,6 @@
 <?php
+require_once '../config/database.php';
+require_once '../app/core/Database.php'; // Penting! Load ini sebelum Controller
 // Tentukan root path aplikasi
 define('ROOT_PATH', realpath(dirname(__DIR__)));
 

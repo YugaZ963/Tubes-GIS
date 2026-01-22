@@ -1,27 +1,122 @@
 <?php
+
 class WorkshopModel
 {
-  public function countAll()
+  private $table = 'workshop'; // Sesuai nama tabel di SQL Anda
+  private $db;
+
+  public function __construct()
   {
-    // Placeholder - akan diisi dengan query database sebenarnya
-    return 15; // Contoh data dummy
+    // Panggil class Database yang baru dibuat tadi
+    $this->db = new Database();
+  }
+
+  // --- METODE DASAR (READ) ---
+
+  public function getAll()
+  {
+    $this->db->query('SELECT * FROM ' . $this->table);
+    return $this->db->resultSet();
+  }
+
+  // Mengambil data berdasarkan ID (PENTING untuk Edit & Detail)
+  public function getById($id)
+  {
+    $this->db->query('SELECT * FROM ' . $this->table . ' WHERE id = :id');
+    $this->db->bind(':id', $id);
+    return $this->db->single();
   }
 
   public function getLatest($limit = 5)
   {
-    // Data dummy untuk testing
-    return [
-      ['id' => 1, 'nama' => 'Workshop Sepatu Sinar Jaya', 'alamat' => 'Jl. Cibaduyut No. 45', 'created_at' => '2025-01-15'],
-      ['id' => 2, 'nama' => 'Toko Sepatu Berkah', 'alamat' => 'Jl. Sukamenak No. 23', 'created_at' => '2025-01-14'],
-      ['id' => 3, 'nama' => 'CV. Sepatu Karya Mandiri', 'alamat' => 'Jl. Langensari No. 17', 'created_at' => '2025-01-12'],
-      ['id' => 4, 'nama' => 'Workshop Sepatu Maju Jaya', 'alamat' => 'Jl. Cibaduyut Raya No. 31', 'created_at' => '2025-01-10'],
-      ['id' => 5, 'nama' => 'Industri Sepatu Handal', 'alamat' => 'Jl. Pasirkoja No. 8', 'created_at' => '2025-01-08']
-    ];
+    $this->db->query('SELECT * FROM ' . $this->table . ' ORDER BY created_at DESC LIMIT :limit');
+    $this->db->bind(':limit', $limit);
+    return $this->db->resultSet();
   }
 
-  public function getAll()
+  public function countAll()
   {
-    // Mengembalikan semua data workshop
-    return $this->getLatest(20); // Menggunakan data dummy yang sama
+    $this->db->query('SELECT COUNT(*) as total FROM ' . $this->table);
+    $result = $this->db->single();
+    return $result['total'];
+  }
+
+  // --- METODE CRUD (CREATE, UPDATE, DELETE) ---
+
+  public function create($data)
+  {
+    $query = "INSERT INTO " . $this->table . " 
+                    (nama, alamat, latitude, longitude, telepon, email, kapasitas_produksi, jumlah_karyawan, tahun_berdiri, status_usaha)
+                  VALUES
+                    (:nama, :alamat, :latitude, :longitude, :telepon, :email, :kapasitas_produksi, :jumlah_karyawan, :tahun_berdiri, :status_usaha)";
+
+    $this->db->query($query);
+
+    // Binding data untuk mencegah SQL Injection
+    $this->db->bind(':nama', $data['nama']);
+    $this->db->bind(':alamat', $data['alamat']);
+    $this->db->bind(':latitude', $data['latitude']);
+    $this->db->bind(':longitude', $data['longitude']);
+    $this->db->bind(':telepon', $data['telepon']);
+    $this->db->bind(':email', $data['email']);
+    $this->db->bind(':kapasitas_produksi', $data['kapasitas_produksi']);
+    $this->db->bind(':jumlah_karyawan', $data['jumlah_karyawan']);
+    $this->db->bind(':tahun_berdiri', $data['tahun_berdiri']);
+    $this->db->bind(':status_usaha', $data['status_usaha']);
+
+    // Eksekusi query
+    if ($this->db->execute()) {
+      return true;
+    } else {
+      return false;
+    }
+  }
+
+  public function update($id, $data)
+  {
+    $query = "UPDATE " . $this->table . " SET
+                    nama = :nama,
+                    alamat = :alamat,
+                    latitude = :latitude,
+                    longitude = :longitude,
+                    telepon = :telepon,
+                    email = :email,
+                    kapasitas_produksi = :kapasitas_produksi,
+                    jumlah_karyawan = :jumlah_karyawan,
+                    tahun_berdiri = :tahun_berdiri,
+                    status_usaha = :status_usaha
+                  WHERE id = :id";
+
+    $this->db->query($query);
+
+    $this->db->bind(':id', $id);
+    $this->db->bind(':nama', $data['nama']);
+    $this->db->bind(':alamat', $data['alamat']);
+    $this->db->bind(':latitude', $data['latitude']);
+    $this->db->bind(':longitude', $data['longitude']);
+    $this->db->bind(':telepon', $data['telepon']);
+    $this->db->bind(':email', $data['email']);
+    $this->db->bind(':kapasitas_produksi', $data['kapasitas_produksi']);
+    $this->db->bind(':jumlah_karyawan', $data['jumlah_karyawan']);
+    $this->db->bind(':tahun_berdiri', $data['tahun_berdiri']);
+    $this->db->bind(':status_usaha', $data['status_usaha']);
+
+    if ($this->db->execute()) {
+      return true;
+    } else {
+      return false;
+    }
+  }
+
+  public function delete($id)
+  {
+    $this->db->query('DELETE FROM ' . $this->table . ' WHERE id = :id');
+    $this->db->bind(':id', $id);
+
+    if ($this->db->execute()) {
+      return true;
+    } else {
+      return false;
+    }
   }
 }

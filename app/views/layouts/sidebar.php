@@ -1,4 +1,3 @@
-<!-- Sidebar -->
 <div class="sidebar">
   <div class="sidebar-header">
     <h5 class="text-white"><i class="fas fa-shoe-prints me-2"></i>UMKM Sepatu Cibaduyut</h5>
@@ -6,12 +5,12 @@
   <div class="sidebar-menu">
     <ul class="nav flex-column">
       <li class="nav-item">
-        <a class="nav-link <?= isset($activeMenu) && $activeMenu == 'dashboard' ? 'active' : '' ?>" href="<?= BASE_URL ?>/dashboard">
+        <a class="nav-link <?= isset($activeMenu) && $activeMenu == 'dashboard' ? 'active' : '' ?>" href="<?= BASE_URL ?>/?controller=dashboard">
           <i class="fas fa-tachometer-alt me-2"></i>Dashboard
         </a>
       </li>
       <li class="nav-item">
-        <a class="nav-link <?= isset($activeMenu) && $activeMenu == 'peta' ? 'active' : '' ?>" href="<?= BASE_URL ?>/peta">
+        <a class="nav-link <?= isset($activeMenu) && $activeMenu == 'peta' ? 'active' : '' ?>" href="<?= BASE_URL ?>/?controller=peta">
           <i class="fas fa-map-marked-alt me-2"></i>Peta Interaktif
         </a>
       </li>
@@ -22,12 +21,12 @@
         <div class="collapse <?= isset($activeMenu) && ($activeMenu == 'workshop' || $activeMenu == 'supplier') ? 'show' : '' ?>" id="dataMenu">
           <ul class="nav flex-column ms-4">
             <li class="nav-item">
-              <a class="nav-link <?= isset($activeMenu) && $activeMenu == 'workshop' ? 'active' : '' ?>" href="<?= BASE_URL ?>/workshop">
+              <a class="nav-link <?= isset($activeMenu) && $activeMenu == 'workshop' ? 'active' : '' ?>" href="<?= BASE_URL ?>/?controller=workshop">
                 <i class="fas fa-industry me-2"></i>Workshop
               </a>
             </li>
             <li class="nav-item">
-              <a class="nav-link <?= isset($activeMenu) && $activeMenu == 'supplier' ? 'active' : '' ?>" href="<?= BASE_URL ?>/supplier">
+              <a class="nav-link <?= isset($activeMenu) && $activeMenu == 'supplier' ? 'active' : '' ?>" href="<?= BASE_URL ?>/?controller=supplier">
                 <i class="fas fa-truck-loading me-2"></i>Supplier
               </a>
             </li>
@@ -41,17 +40,17 @@
         <div class="collapse <?= isset($activeMenu) && $activeMenu == 'analisis' ? 'show' : '' ?>" id="analisisMenu">
           <ul class="nav flex-column ms-4">
             <li class="nav-item">
-              <a class="nav-link" href="<?= BASE_URL ?>/analisis/jarak">
+              <a class="nav-link" href="<?= BASE_URL ?>/?controller=analisis&action=jarak">
                 <i class="fas fa-ruler-combined me-2"></i>Analisis Jarak
               </a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="<?= BASE_URL ?>/analisis/rute">
+              <a class="nav-link" href="<?= BASE_URL ?>/?controller=analisis&action=rute">
                 <i class="fas fa-route me-2"></i>Rute Optimal
               </a>
             </li>
             <li class="nav-item">
-              <a class="nav-link" href="<?= BASE_URL ?>/analisis/kluster">
+              <a class="nav-link" href="<?= BASE_URL ?>/?controller=analisis&action=kluster">
                 <i class="fas fa-layer-group me-2"></i>Kluster Industri
               </a>
             </li>
@@ -59,7 +58,7 @@
         </div>
       </li>
       <li class="nav-item">
-        <a class="nav-link <?= isset($activeMenu) && $activeMenu == 'laporan' ? 'active' : '' ?>" href="<?= BASE_URL ?>/laporan">
+        <a class="nav-link <?= isset($activeMenu) && $activeMenu == 'laporan' ? 'active' : '' ?>" href="<?= BASE_URL ?>/?controller=laporan">
           <i class="fas fa-file-alt me-2"></i>Laporan
         </a>
       </li>

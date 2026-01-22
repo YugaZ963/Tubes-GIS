@@ -8,4 +8,4 @@ define('DB_CHARSET', 'utf8mb4');
 
 // Konstanta aplikasi
 define('APP_NAME', 'WebGIS UMKM Sepatu Cibaduyut');
-define('BASE_URL', 'http://localhost/webgis-cibaduyut/public');
+define('BASE_URL', 'http://localhost/Project2/public');
